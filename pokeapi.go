@@ -5,10 +5,16 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
+
+	"github.com/SaadVSP96/Pokedex_in_Golang/internal/pokecache"
 )
 
 // PokeAPI base URL for locations
 const baseURL = "https://pokeapi.co/api/v2/location-area"
+
+// cache instance for caching api reponses
+var pageCache = pokecache.NewCache(5 * time.Second)
 
 // Struct For the Response
 type locationAreaResponse struct {
@@ -26,6 +32,16 @@ func getLocationAreas(url string) (*locationAreaResponse, error) {
 		url = baseURL
 	}
 
+	// 1) first try checking the cache for this data
+	if bytes, ok := pageCache.Get(url); ok {
+		var data locationAreaResponse
+		if err := json.Unmarshal(bytes, &data); err != nil {
+			return nil, fmt.Errorf("failed to decode cached json: %w", err)
+		}
+		return &data, nil
+	}
+
+	// 2) on cache miss, we make the request to pokeapi endpoint for this data.
 	resp, err := http.Get(url)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch location areas: %w", err)
