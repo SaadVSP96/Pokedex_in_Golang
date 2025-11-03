@@ -42,10 +42,54 @@ type pokemonInfo struct {
 	Name string `json:"name"`
 }
 
-// Structs For the catch command
+// Struct For the catch and inspect commands
 type PokemonResponse struct {
 	Name           string `json:"name"`
 	BaseExperience int    `json:"base_experience"`
+	Height         int    `json:"height"`
+	Weight         int    `json:"weight"`
+	Stats          []struct {
+		BaseStat int `json:"base_stat"`
+		Stat     struct {
+			Name string `json:"name"`
+		} `json:"stat"`
+	} `json:"stats"`
+	Types []struct {
+		Type struct {
+			Name string `json:"name"`
+		} `json:"type"`
+	} `json:"types"`
+}
+
+func commandInspect(cfg *config, args []string) error {
+	if len(args) == 0 || args[0] == "" {
+		return fmt.Errorf("cannot run command without pokemon name")
+	}
+	pokemonName := args[0]
+
+	// Check if pokemon is in the pokedex
+	pokemon, ok := cfg.pokedex[pokemonName]
+	if !ok {
+		fmt.Println("you have not caught that pokemon")
+		return nil
+	}
+
+	// Print pokemon details
+	fmt.Printf("Name: %s\n", pokemon.Name)
+	fmt.Printf("Height: %d\n", pokemon.Height)
+	fmt.Printf("Weight: %d\n", pokemon.Weight)
+
+	fmt.Println("Stats:")
+	for _, stat := range pokemon.Stats {
+		fmt.Printf("  -%s: %d\n", stat.Stat.Name, stat.BaseStat)
+	}
+
+	fmt.Println("Types:")
+	for _, typeInfo := range pokemon.Types {
+		fmt.Printf("  - %s\n", typeInfo.Type.Name)
+	}
+
+	return nil
 }
 
 func commandCatch(cfg *config, args []string) error {

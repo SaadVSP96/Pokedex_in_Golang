@@ -81,6 +81,11 @@ func init() {
 			description: "allows user to attempt to catch a pokemon based on chance / odds, and add them to their pokedex",
 			callback:    commandCatch,
 		},
+		"inspect": {
+			name:        "inspect",
+			description: "displays details about a caught pokemon",
+			callback:    commandInspect,
+		},
 	}
 }
 
