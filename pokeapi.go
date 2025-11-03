@@ -15,6 +15,7 @@ const baseURL = "https://pokeapi.co/api/v2/location-area"
 
 // cache instance for caching api reponses
 var pageCache = pokecache.NewCache(5 * time.Second)
+var locationAreaPokemonCache = pokecache.NewCache(5 * time.Second)
 
 // Struct For the Response
 type locationAreaResponse struct {
@@ -25,6 +26,80 @@ type locationAreaResponse struct {
 		Name string `json:"name"`
 		URL  string `json:"url"`
 	} `json:"results"`
+}
+
+type locationAreaNameResponse struct {
+	PokemonEncounters []pokemonEncounter `json:"pokemon_encounters"`
+}
+
+type pokemonEncounter struct {
+	Pokemon pokemonInfo `json:"pokemon"`
+}
+
+type pokemonInfo struct {
+	Name string `json:"name"`
+}
+
+func getLocationAreaPokemon(url string) (*locationAreaNameResponse, error) {
+	if url == "" {
+		return nil, fmt.Errorf("cannot run command without the location name")
+	}
+
+	// 1) first try checking the cache for this data
+	if bytes, ok := locationAreaPokemonCache.Get(url); ok {
+		var data locationAreaNameResponse
+		if err := json.Unmarshal(bytes, &data); err != nil {
+			return nil, fmt.Errorf("failed to decode cached json: %w", err)
+		}
+		return &data, nil
+	}
+
+	// 2) on cache miss, we make the request to pokeapi endpoint for this data.
+	resp, err := http.Get(url)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch location area pokemon: %w", err)
+	}
+	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response: %w", err)
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("unexpected status: %s", resp.Status)
+	}
+
+	var data locationAreaNameResponse
+	if err := json.Unmarshal(body, &data); err != nil {
+		return nil, fmt.Errorf("failed to decode JSON: %w", err)
+	}
+
+	// Add data to the cache
+	locationAreaPokemonCache.Add(url, body)
+
+	return &data, nil
+}
+
+func commandExplore(cfg *config, args []string) error {
+	if len(args) == 0 || args[0] == "" {
+		return fmt.Errorf("cannot run command without the location name")
+	}
+
+	location := args[0]
+	// build URL with slash separator
+	url := baseURL + "/" + location
+
+	data, err := getLocationAreaPokemon(url)
+	if err != nil {
+		return err
+	}
+
+	for _, Encounter := range data.PokemonEncounters {
+		fmt.Println(Encounter.Pokemon.Name)
+	}
+
+	return nil
 }
 
 func getLocationAreas(url string) (*locationAreaResponse, error) {
@@ -62,10 +137,13 @@ func getLocationAreas(url string) (*locationAreaResponse, error) {
 		return nil, fmt.Errorf("failed to decode JSON: %w", err)
 	}
 
+	// Add data to the cache
+	pageCache.Add(url, body)
+
 	return &data, nil
 }
 
-func commandMap(cfg *config) error {
+func commandMap(cfg *config, args []string) error {
 	data, err := getLocationAreas(cfg.Next)
 	if err != nil {
 		return err
@@ -81,7 +159,7 @@ func commandMap(cfg *config) error {
 	return nil
 }
 
-func commandMapb(cfg *config) error {
+func commandMapb(cfg *config, args []string) error {
 	if cfg.Previous == "" {
 		fmt.Println("You're on the first page")
 		return nil

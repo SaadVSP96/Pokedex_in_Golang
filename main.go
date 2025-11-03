@@ -10,7 +10,7 @@ import (
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(cfg *config) error
+	callback    func(cfg *config, args []string) error
 }
 
 type config struct {
@@ -19,14 +19,14 @@ type config struct {
 }
 
 // commandExit prints a goodbye message and exits the program.
-func commandExit(cfg *config) error {
+func commandExit(cfg *config, args []string) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil // this line is never reached, but required for the signature
 }
 
 // Describes what all commands do in the REPL
-func commandHelp(cfg *config) error {
+func commandHelp(cfg *config, args []string) error {
 	fmt.Println("Welcome to the Pokedex!")
 	fmt.Println("Usage:")
 
@@ -70,6 +70,11 @@ func init() {
 			description: "displays the previous 20 location areas (goes back one page)",
 			callback:    commandMapb,
 		},
+		"explore": {
+			name:        "explore",
+			description: "gives all the possible pokemon encounters at the provided location",
+			callback:    commandExplore,
+		},
 	}
 }
 
@@ -105,7 +110,7 @@ func main() {
 		// Dispatch the command based on the first word
 		if cmd, ok := commandRegistry[words[0]]; ok {
 			if cmd.callback != nil {
-				if err := cmd.callback(cfg); err != nil {
+				if err := cmd.callback(cfg, words[1:]); err != nil {
 					fmt.Fprintf(os.Stderr, "command '%s' failed: %v\n", words[0], err)
 				}
 			} else {
