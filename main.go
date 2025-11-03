@@ -45,6 +45,25 @@ func commandHelp(cfg *config, args []string) error {
 	return nil
 }
 
+// Describes what all commands do in the REPL
+func commandPokedex(cfg *config, args []string) error {
+	fmt.Println("Your Pokedex:")
+
+	// collect and sort the keys for stable output order
+	keys := make([]string, 0, len(cfg.pokedex))
+	for k := range cfg.pokedex {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+
+	// print the pokemon
+	for _, k := range keys {
+		pokemon := cfg.pokedex[k]
+		fmt.Printf("%s\n", pokemon.Name)
+	}
+	return nil
+}
+
 // use var for package-level declaration (no initializer that refers to functions)
 var commandRegistry map[string]cliCommand
 
@@ -85,6 +104,11 @@ func init() {
 			name:        "inspect",
 			description: "displays details about a caught pokemon",
 			callback:    commandInspect,
+		},
+		"pokedex": {
+			name:        "pokedex",
+			description: "displays the names of all pokemon caught in the pokedex",
+			callback:    commandPokedex,
 		},
 	}
 }

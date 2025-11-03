@@ -149,6 +149,7 @@ func commandCatch(cfg *config, args []string) error {
 	if chance < catchThreshold {
 		cfg.pokedex[data.Name] = data // Store it!
 		fmt.Printf("%s was caught!\n", pokemon)
+		fmt.Println("You may now inspect it with the inspect command.")
 	} else {
 		fmt.Printf("%s escaped!\n", pokemon)
 	}
