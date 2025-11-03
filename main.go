@@ -16,6 +16,7 @@ type cliCommand struct {
 type config struct {
 	Next     string
 	Previous string
+	pokedex  map[string]PokemonResponse
 }
 
 // commandExit prints a goodbye message and exits the program.
@@ -75,14 +76,21 @@ func init() {
 			description: "gives all the possible pokemon encounters at the provided location",
 			callback:    commandExplore,
 		},
+		"catch": {
+			name:        "catch",
+			description: "allows user to attempt to catch a pokemon based on chance / odds, and add them to their pokedex",
+			callback:    commandCatch,
+		},
 	}
 }
 
 func main() {
 	// now all methods need this since we're doing the registry scheme and their
 	// signatures need to match
-	cfg := &config{}
-
+	// initialize pokedex map to avoid "assignment to entry in nil map" panic
+	cfg := &config{
+		pokedex: make(map[string]PokemonResponse),
+	}
 	// Create a scanner to read user input
 	scanner := bufio.NewScanner(os.Stdin)
 
